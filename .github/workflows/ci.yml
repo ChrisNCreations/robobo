@@ -1,0 +1,32 @@
+name: CI
+on: [push, pull_request]
+
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install platformio
+      - run: pio run -d firmware
+
+  ros:
+    runs-on: ubuntu-latest
+    container: ros:humble
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: true }   # meshes are referenced by the URDF
+      - name: Build
+        run: |
+          cd ros2_ws
+          apt-get update
+          rosdep install --from-paths src -y --ignore-src
+          . /opt/ros/humble/setup.sh
+          colcon build
+      - name: URDF check
+        run: |
+          apt-get install -y liburdfdom-tools ros-humble-xacro
+          . /opt/ros/humble/setup.sh
+          xacro ros2_ws/src/my_robot/description/robot.urdf.xacro > /tmp/robot.urdf
+          check_urdf /tmp/robot.urdf
