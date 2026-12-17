@@ -15,12 +15,15 @@ jobs:
     runs-on: ubuntu-latest
     container: ros:humble
     steps:
+      - name: Install git and git-lfs
+        run: apt-get update && apt-get install -y git git-lfs
       - uses: actions/checkout@v4
         with: { lfs: true }   # meshes are referenced by the URDF
       - name: Build
         run: |
           cd ros2_ws
           apt-get update
+          rosdep update
           rosdep install --from-paths src -y --ignore-src
           . /opt/ros/humble/setup.sh
           colcon build
